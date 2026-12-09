@@ -1,8 +1,8 @@
 (() => {
   const bookUrl = "https://www.amazon.com/Leopard-My-Roof-World-Childhood-ebook/dp/B0GMXGR6PL?ref_=ast_author_mpb";
   const authorUrl = "https://www.amazon.com/stores/Mr.-Colin-Arrott-Browning/author/B0GN9RKQD7?ref=ap_rdr&shoppingPortalEnabled=true";
-  const coverUrl = "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Screenshot_2026-12-09-16-23-40-551_com.facebook.orca-edit-zfJirr34G3Di39BH51agStX7OWXbMt.jpg";
-  const authorPortraitUrl = "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1796801964560-kT2Clbh5zN4Gi7wK159t5Jd2a16SJN.jpg";
+  const coverUrl = "/colin-book-cover.jpg";
+  const authorPortraitUrl = "/colin-author-portrait.jpg";
   const bookPageUrl = "/books/a-leopard-on-my-roof";
   const memoir = "A Leopard on My Roof";
   const bookTitle = "A Leopard on My Roof: My World War II Childhood";
@@ -85,6 +85,64 @@
     image.dataset.authorRebrand = src;
   }
 
+  function showWholeAuthorImage(image) {
+    if (!image) return;
+    image.style.setProperty("display", "block", "important");
+    image.style.setProperty("width", "100%", "important");
+    image.style.setProperty("height", "auto", "important");
+    image.style.setProperty("object-fit", "contain", "important");
+    image.style.setProperty("object-position", "center", "important");
+
+    const frame = image.closest('[data-framer-name="Image"]');
+    const fitFrame = () => {
+      if (!frame || !image.naturalWidth || !image.naturalHeight) return;
+      frame.style.setProperty("aspect-ratio", `${image.naturalWidth} / ${image.naturalHeight}`, "important");
+      frame.style.setProperty("height", "auto", "important");
+      frame.style.setProperty("overflow", "visible", "important");
+    };
+
+    if (image.complete) fitFrame();
+    else if (image.dataset.authorImageLoad !== image.src) {
+      image.dataset.authorImageLoad = image.src;
+      image.addEventListener("load", fitFrame, { once: true });
+    }
+  }
+
+  function wireNewsletterForm(main) {
+    main.querySelectorAll("form").forEach((form) => {
+      if (form.dataset.authorNewsletter || !/newsletter/i.test(form.closest("section")?.textContent || form.textContent)) return;
+      const input = form.querySelector('input[type="email"]');
+      if (!input) return;
+
+      form.dataset.authorNewsletter = "true";
+      input.required = true;
+      input.autocomplete = "email";
+      input.setAttribute("aria-label", "Your email address");
+      input.placeholder ||= "Your email address";
+
+      const status = document.createElement("p");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.style.cssText = "margin-top:0.75rem;line-height:1.5";
+      form.insertAdjacentElement("afterend", status);
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const email = input.value.trim();
+        const subject = encodeURIComponent("Monthly newsletter signup");
+        const body = encodeURIComponent(`Please add ${email} to Colin’s monthly newsletter.`);
+        status.replaceChildren();
+        status.append("Your email app will open a message to Colin. Send it to complete your signup. ");
+        const mailLink = document.createElement("a");
+        mailLink.href = `mailto:Cabrowning@gmail.com?subject=${subject}&body=${body}`;
+        mailLink.textContent = "Open email to subscribe";
+        mailLink.style.cssText = "color:inherit;text-underline-offset:0.2em";
+        status.append(mailLink);
+      });
+    });
+  }
+
   function renderBookDetail(main) {
     if (main.querySelector('[data-author-book-page="true"]')) return;
 
@@ -98,6 +156,13 @@
     page.setAttribute("aria-labelledby", "author-book-title");
     page.style.cssText = "background:#080808;color:#f8f7f7;padding:clamp(2rem,7vw,6rem) clamp(1.25rem,6vw,5rem);font-family:inherit";
     page.innerHTML = `
+      <header style="max-width:1120px;margin:0 auto 2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid #525252;padding-bottom:1rem">
+        <a href="/" style="color:#f8f7f7;font-weight:650;text-decoration:none">Colin Arrott Browning</a>
+        <button type="button" data-author-menu-toggle aria-controls="author-book-navigation" aria-expanded="false" style="min-height:2.75rem;padding:0.6rem 1.2rem;border:1px solid #777;border-radius:999px;background:#f8f7f7;color:#080808;font:inherit;font-weight:650;cursor:pointer">Menu</button>
+        <nav id="author-book-navigation" aria-label="Main navigation" hidden style="display:none;flex-wrap:wrap;gap:1rem">
+          <a href="/" style="color:#f8f7f7">Home</a><a href="/about" style="color:#f8f7f7">About</a><a href="/books" style="color:#f8f7f7">Books</a><a href="/events" style="color:#f8f7f7">Events</a><a href="/contact" style="color:#f8f7f7">Contact</a>
+        </nav>
+      </header>
       <div style="max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:clamp(2rem,7vw,6rem);align-items:center">
         <figure style="margin:0;max-width:480px;justify-self:center;width:100%">
           <img src="${coverUrl}" alt="Cover of A Leopard on My Roof: My World War II Childhood by Colin A. Browning" style="display:block;width:100%;height:auto;max-height:740px;object-fit:contain" fetchpriority="high">
@@ -122,14 +187,45 @@
           <span>Published February 11, 2026</span><span>English</span><span>315 pages</span>
         </div>
         <figure style="display:flex;align-items:center;gap:1.25rem;margin:3rem 0 0;padding-top:2rem;border-top:1px solid #525252">
-          <img src="${authorPortraitUrl}" alt="Colin Arrott Browning, author of A Leopard on My Roof" loading="lazy" style="width:5rem;height:5rem;border-radius:50%;object-fit:cover">
+          <img src="${authorPortraitUrl}" alt="Colin Arrott Browning, author of A Leopard on My Roof" loading="lazy" style="display:block;width:min(12rem,40vw);height:auto;max-width:100%;border-radius:0.5rem;object-fit:contain;object-position:center">
           <figcaption><strong style="display:block;color:#f8f7f7">Colin A. Browning</strong><span style="display:block;margin-top:0.35rem;color:#b5b5b5;line-height:1.5">Author of A Leopard on My Roof</span></figcaption>
         </figure>
+      </section>
+      <section aria-labelledby="book-reviews-title" style="max-width:840px;margin:clamp(4rem,10vw,8rem) auto 0">
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:1rem;border-bottom:1px solid #525252;padding-bottom:1rem">
+          <h2 id="book-reviews-title" style="margin:0;font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15;color:#f8f7f7">Reader reviews</h2>
+          <a href="${bookUrl}#customerReviews" target="_blank" rel="noopener noreferrer" style="color:#f8f7f7;text-underline-offset:0.25em">Read reviews on Amazon</a>
+        </div>
+        <blockquote style="margin:1.5rem 0 0;padding:1.5rem 0;border-bottom:1px solid #525252;color:#e6e6e6;line-height:1.7">
+          <p style="margin:0 0 0.75rem;color:#ffc2f0" aria-label="5 out of 5 stars">★★★★★</p>
+          <p style="margin:0 0 0.75rem;font-size:1.1rem">“This book immerses you in the trials, tribulations and triumphs of a young man in Burma, India and modern day Pakistan before and during World War 2. It’s reminiscent of the movie <em>Empire of the Sun</em>.”</p>
+          <footer style="color:#b5b5b5">Amazon Customer · Verified Purchase · June 5, 2026</footer>
+        </blockquote>
+        <blockquote style="margin:0;padding:1.5rem 0;border-bottom:1px solid #525252;color:#e6e6e6;line-height:1.7">
+          <p style="margin:0 0 0.75rem;color:#ffc2f0" aria-label="4 out of 5 stars">★★★★☆</p>
+          <p style="margin:0 0 0.75rem;font-size:1.1rem">“An interesting retelling of a young boy’s life while living in Burma and India during World War II. A must-read for anyone who enjoys history!”</p>
+          <footer style="color:#b5b5b5">Andrea Warbrouck · September 8, 2026</footer>
+        </blockquote>
+        <blockquote style="margin:0;padding:1.5rem 0;color:#e6e6e6;line-height:1.7">
+          <p style="margin:0 0 0.75rem;color:#ffc2f0" aria-label="5 out of 5 stars">★★★★★</p>
+          <p style="margin:0 0 0.75rem;font-size:1.1rem">“This is a raw story of a child’s experience during World War Two. This is a perfect book for both teens and adults!”</p>
+          <footer style="color:#b5b5b5">Valarie · July 2, 2026</footer>
+        </blockquote>
       </section>`;
 
     const responsive = document.createElement("style");
-    responsive.textContent = "@media(max-width:760px){[data-author-book-page=true]>div:first-child{grid-template-columns:minmax(0,1fr)!important;gap:2.5rem!important}[data-author-book-page=true] figure:first-child{max-width:340px}}";
+    responsive.textContent = "@media(max-width:760px){[data-author-book-page=true]>div:first-of-type{grid-template-columns:minmax(0,1fr)!important;gap:2.5rem!important}[data-author-book-page=true] figure:first-child{max-width:340px}[data-author-book-page=true]>header{flex-wrap:wrap}[data-author-book-page=true]>header nav:not([hidden]){width:100%}}";
     page.append(responsive);
+    const menuButton = page.querySelector("[data-author-menu-toggle]");
+    const menu = page.querySelector("#author-book-navigation");
+    menuButton?.addEventListener("click", () => {
+      const isOpen = menu?.hidden ?? true;
+      if (menu) {
+        menu.hidden = !isOpen;
+        menu.style.display = isOpen ? "flex" : "none";
+      }
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+    });
     legacyContent.before(page);
     hide(legacyContent);
   }
@@ -277,7 +373,7 @@
     }
 
     main.querySelectorAll("h2").forEach((heading) => {
-      if (/Coming soon: Deep Focus/i.test(heading.textContent)) setText(heading, memoir);
+      if (/Coming soon: (?:Deep Focus|A Leopard on My Roof)(?:\s*\(\d{4}\))?/i.test(heading.textContent)) setText(heading, memoir);
     });
     main.querySelectorAll("p").forEach((paragraph) => {
       if (/In his newest book,|Browning shows how simple routines|In Deep Focus,|offers a practical guide to mastering attention/i.test(paragraph.textContent)) setText(paragraph, description);
@@ -286,14 +382,11 @@
         setText(paragraph, "After retiring as an international banker, Colin spent more than twenty years writing A Leopard on My Roof, his memoir of a World War II childhood in Burma.");
       }
     });
-    document.querySelectorAll("#main form").forEach(hide);
+    wireNewsletterForm(main);
     const authorImages = [...main.querySelectorAll('img[alt*="Author Colin Arrott Browning"], img[alt*="Author Alex Fenwick"]')];
     setImage(authorImages[0], authorPortraitUrl, "Colin Arrott Browning, author of A Leopard on My Roof");
     setImage(authorImages[1], "/colin-author-wildlife.jpg", "Colin Arrott Browning beside an elephant during his wildlife travels");
-    authorImages.forEach((image) => {
-      image.style.setProperty("object-fit", "contain", "important");
-      image.style.setProperty("object-position", "center", "important");
-    });
+    authorImages.forEach(showWholeAuthorImage);
 
     const bookCards = [...main.querySelectorAll('a[data-framer-name="Book Item"]')];
     bookCards.forEach((card, index) => {
@@ -339,7 +432,9 @@
           hide(paragraph.closest('[data-framer-name="Feature"], [data-framer-name="Rating"]'));
         }
       });
-      main.querySelectorAll("blockquote").forEach(hide);
+      main.querySelectorAll("blockquote").forEach((quote) => {
+        if (!quote.closest('[data-author-book-page="true"]')) hide(quote);
+      });
       main.querySelectorAll("h2").forEach((heading) => {
         if (/Coming soon: Deep Focus/i.test(heading.textContent)) setText(heading, "A Leopard on My Roof");
       });
@@ -416,7 +511,10 @@
         "His travels have taken him to remote places to study endemic wildlife, including Papua New Guinea, where he joined a study of birdwing butterflies with wingspans of up to eleven inches. A member of The Explorers Club, he has spent time in the Arctic Circle, Thailand, Russia, Ukraine, and Kenya, and returned to Burma—now Myanmar—where he lived as a young child.",
         "Colin’s interests include growing orchids, raising tropical fish, volunteering at the zoo, and writing and speaking about his childhood among leopards, tigers, and other jungle animals."
       ];
-      oldBio.forEach((paragraph, index) => setText(paragraph, bio[index % bio.length]));
+      oldBio.forEach((paragraph, index) => {
+        if (index < bio.length) setText(paragraph, bio[index]);
+        else hide(paragraph);
+      });
       main.querySelectorAll("h2").forEach((heading) => {
         if (/Do you want to book Colin Arrott Browning/i.test(heading.textContent)) setText(heading, "A Leopard on My Roof");
       });
@@ -433,10 +531,7 @@
       const authorImages = [...main.querySelectorAll('img[alt*="Colin Arrott Browning"], img[alt*="Alex Fenwick"]')];
       setImage(authorImages[0], authorPortraitUrl, "Colin Arrott Browning, author of A Leopard on My Roof");
       setImage(authorImages[1], "/colin-author-wildlife.jpg", "Colin Arrott Browning beside an elephant during his wildlife travels");
-      authorImages.forEach((image) => {
-        image.style.setProperty("object-fit", "contain", "important");
-        image.style.setProperty("object-position", "center", "important");
-      });
+      authorImages.forEach(showWholeAuthorImage);
       authorImages.slice(2).forEach((image) => hide(image.closest('[data-framer-name="Image"]') || image));
       main.querySelectorAll('img[alt="Colin Arrott Browning"]').forEach((image) => {
         if (!image.currentSrc) hide(image.closest('[data-framer-name="Image"]') || image);
@@ -455,7 +550,7 @@
 
     main.querySelectorAll("section").forEach((section) => {
       const heading = section.querySelector("h1,h2,h3")?.textContent.trim() || "";
-      if (/Reader reviews|Testimonials|Awards|Upcoming events/i.test(heading)) hide(section);
+      if (!section.closest('[data-author-book-page="true"]') && /Reader reviews|Testimonials|Awards|Upcoming events/i.test(heading)) hide(section);
     });
     main.querySelectorAll("button").forEach((button) => {
       if (/Load More/i.test(button.textContent)) hide(button);
@@ -479,17 +574,19 @@
         else if (/©\s*2026/.test(element.textContent)) element.textContent = element.textContent.replace(/©\s*2026/, `© ${new Date().getFullYear()}`);
       });
     });
+    document.querySelectorAll("nav a").forEach((link) => {
+      if (!/^Get template$/i.test(link.textContent.trim())) return;
+      link.href = authorUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", "Visit Colin Arrott Browning’s Amazon author page");
+      const label = link.querySelector("p, span") || link;
+      label.textContent = "Visit Author Store";
+    });
+    document.querySelectorAll('[data-framer-name="Buy Template Button"]').forEach(hide);
+
     main.querySelectorAll("a").forEach((link) => {
       const href = link.getAttribute("href") || "";
-      if (/Get this template|Create a free website|Website by Sanna Granqvist/i.test(`${link.textContent} ${link.title}`)) {
-        link.href = authorUrl;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.removeAttribute("title");
-        link.setAttribute("aria-label", "Visit Colin Arrott Browning’s Amazon author page");
-        const label = link.querySelector("p, span") || link;
-        label.textContent = "Visit Author Store";
-      }
       if (/^https?:\/\/(www\.)?(instagram|linkedin|facebook|twitter|x)\.com(?:\/|$)/i.test(href)) {
         link.removeAttribute("href");
         link.removeAttribute("target");

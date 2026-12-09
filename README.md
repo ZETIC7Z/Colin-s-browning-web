@@ -1,18 +1,37 @@
 # Colin Arrott Browning — Author Site
 
-This project contains the locally served Framer-site clone under `public/site/`. The Next.js entry route redirects to `/site/index.html`; the exported HTML pages, internal page links, animations, typography, and layout remain in place.
+A Next.js application serving a locally stored Framer site export, with a small shared browser-side rebrand layer and a dedicated book-detail experience.
 
-## Author and book information
+## Current updates
+
+- `/books/a-leopard-on-my-roof` serves the custom book-detail page. Legacy book slugs redirect to it; unrelated book slugs return 404.
+- The book-detail page uses the local cover and author portrait assets in `public/`. Images preserve their natural aspect ratio and are not cropped.
+- Author portraits on the exported Framer pages are also fitted to their full image dimensions.
+- The floating template button has been removed. The navigation menu’s “Get template” action now opens Colin’s Amazon Author Store; the existing footer link remains available.
+- The shared Framer-page copy and asset adjustments live in `public/site/author-rebrand.js`.
+
+## Author and book
 
 - **Author:** Colin Arrott Browning
 - **Book:** *A Leopard on My Roof: My World War II Childhood*
 - **Amazon book page:** https://www.amazon.com/Leopard-My-Roof-World-Childhood-ebook/dp/B0GMXGR6PL?ref_=ast_author_mpb
 - **Amazon author page:** https://www.amazon.com/stores/Mr.-Colin-Arrott-Browning/author/B0GN9RKQD7?ref=ap_rdr&shoppingPortalEnabled=true
-- **Additional catalog listing:** [The Convict Ship on Open Library](https://openlibrary.org/works/OL247916W/The_Convict_Ship?edition=key%3A/books/OL50924618M)
-- **Book cover and author photographs:** displayed from the image source URLs supplied in the project conversation.
+- **Cover image:** `public/colin-book-cover.jpg`
+- **Author portrait:** `public/colin-author-portrait.jpg`
+- **Wildlife portrait:** `public/colin-author-wildlife.jpg`
 
-The shared browser-facing content adjustments are implemented in `public/site/author-rebrand.js` and loaded by each exported route. Unverified book listings, review quotes, awards, contact details, agent information, social profile destinations, template attribution, and event dates are suppressed rather than presented as facts. Unconfigured contact and newsletter forms are hidden. Original extensionless Framer paths remain available (for example, `/site/books`, `/site/about`, `/site/events`, and `/site/books/deep-focus`) and are rewritten to the exported HTML pages.
+## Tech stack
 
-## Preview
+- Next.js 16 App Router and React 19
+- TypeScript
+- Tailwind CSS 4 with PostCSS
+- pnpm package management
+- Static HTML, CSS, JavaScript, and media exported from Framer under `public/site/`
 
-The home route redirects to the exported site. The individual Framer pages and internal links can be opened directly under `/site/`.
+There is no database or authentication integration in the current site. Framer-exported pages are served as static assets; route handling and the book detail endpoint are implemented in `app/`.
+
+## Development and deployment
+
+Install dependencies with `pnpm install`, start the development server with `pnpm dev`, and create the production build with `pnpm build`. Vercel deploys the Next.js application from the repository root using the standard Next.js build output.
+
+The home route redirects to `/site/index.html`. Exported pages and their internal links are available under `/site/`, including `/site/books`, `/site/about`, `/site/events`, and `/site/books/deep-focus`.
