@@ -1,14 +1,15 @@
 # Colin Arrott Browning — Author Site
 
-A Next.js application serving a locally stored Framer site export, with a small shared browser-side rebrand layer and a dedicated book-detail experience.
+A native Next.js 16 site for author Colin Arrott Browning. Each route is server-rendered from the same content that hydrates in the browser, so branding and copy are correct in the first HTML response.
 
-## Current updates
+## Pages and content
 
-- `/books/a-leopard-on-my-roof` serves the custom book-detail page. Legacy book slugs redirect to it; unrelated book slugs return 404.
-- The book-detail page uses the local cover and author portrait assets in `public/`. Images preserve their natural aspect ratio and are not cropped.
-- Author portraits on the exported Framer pages are also fitted to their full image dimensions.
-- The floating template button has been removed. The navigation menu’s “Get template” action now opens Colin’s Amazon Author Store; the existing footer link remains available.
-- The shared Framer-page copy and asset adjustments live in `public/site/author-rebrand.js`.
+- `/` introduces Colin and features *A Leopard on My Roof: My World War II Childhood*.
+- `/about`, `/books`, `/books/a-leopard-on-my-roof`, `/events`, and `/contact` are native App Router pages.
+- The former book detail URL redirects to the canonical memoir page; unsupported book and event slugs return 404.
+- Author, book, and event content lives in `.v0-cms/` and is read in Server Components. Run `npx v0-cms start` to edit it in the CMS dashboard.
+- Author and book images are local files in `public/` and are rendered with descriptive alt text without cropping.
+- The legacy exported HTML and DOM-replacement script are not part of the active page-rendering path.
 
 ## Author and book
 
@@ -18,20 +19,11 @@ A Next.js application serving a locally stored Framer site export, with a small 
 - **Amazon author page:** https://www.amazon.com/stores/Mr.-Colin-Arrott-Browning/author/B0GN9RKQD7?ref=ap_rdr&shoppingPortalEnabled=true
 - **Cover image:** `public/colin-book-cover.jpg`
 - **Author portrait:** `public/colin-author-portrait.jpg`
-- **Wildlife portrait:** `public/colin-author-wildlife.jpg`
 
-## Tech stack
+## Tech stack and verification
 
-- Next.js 16 App Router and React 19
-- TypeScript
-- Tailwind CSS 4 with PostCSS
-- pnpm package management
-- Static HTML, CSS, JavaScript, and media exported from Framer under `public/site/`
-
-There is no database or authentication integration in the current site. Framer-exported pages are served as static assets; route handling and the book detail endpoint are implemented in `app/`.
-
-## Development and deployment
-
-Install dependencies with `pnpm install`, start the development server with `pnpm dev`, and create the production build with `pnpm build`. Vercel deploys the Next.js application from the repository root using the standard Next.js build output.
-
-The home route redirects to `/site/index.html`. Exported pages and their internal links are available under `/site/`, including `/site/books`, `/site/about`, `/site/events`, and `/site/books/deep-focus`.
+- Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, and pnpm
+- Agent conventions are in `.agents/skills/no-hydration-flash/SKILL.md`.
+- The local `.mcp.json` configures Playwright and Firecrawl MCP servers; it is ignored by Git to avoid committing local agent configuration.
+- `.env.example` documents `FIRECRAWL_API_KEY`; keep actual secrets in ignored environment files.
+- Run `pnpm build` for a production build. Run `pnpm verify:ssr` with `PREVIEW_URL` and `FIRECRAWL_API_KEY` set to check raw local HTML and Firecrawl output for the preview and production routes.

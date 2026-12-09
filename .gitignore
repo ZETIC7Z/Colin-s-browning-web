@@ -18,6 +18,10 @@ yarn-error.log*
 
 # env files
 .env*
+.env.local
+
+# local MCP configuration
+.mcp.json
 
 # vercel
 .vercel

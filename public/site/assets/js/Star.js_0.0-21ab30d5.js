@@ -4,5 +4,5 @@
  * Learn More: https://www.framer.com/asset-urls
  */
 
-export * from "/assets/js/Star-1f5f7052.js"
-export { default } from "/assets/js/Star-1f5f7052.js"
+export * from "/site/assets/js/Star-1f5f7052.js"
+export { default } from "/site/assets/js/Star-1f5f7052.js"
