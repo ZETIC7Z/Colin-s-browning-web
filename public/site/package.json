@@ -1,0 +1,10 @@
+{
+  "name": "colin-arrott-browning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static HTML clone of https://fenwick.framer.website",
+  "scripts": {
+    "preview": "npx serve .",
+    "start": "npx serve ."
+  }
+}
