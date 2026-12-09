@@ -228,23 +228,14 @@
         if (/AlexFenwick/i.test(headingText)) replaceAnimatedHeroName(heading);
         if (!/^(AlexFenwick|ColinArrottBrowning|ColinBrowning)$/i.test(headingText)) return;
 
-        heading.style.setProperty("color", "#fff", "important");
         heading.setAttribute("aria-label", "Colin Arrott Browning");
-        const isMobile = window.matchMedia("(max-width: 809px)").matches;
-        const headingFontSize = isMobile
-          ? "clamp(2.5rem, 11vw, 5rem)"
-          : "clamp(2.75rem, 16vw, 12rem)";
-        const headingMaxWidth = isMobile ? "calc(100% - 5.5rem)" : "100%";
-        heading.style.setProperty("font-size", headingFontSize, "important");
-        heading.querySelectorAll("span").forEach((span) => {
-          span.style.setProperty("font-size", headingFontSize, "important");
-        });
-        heading.style.setProperty("word-break", "normal", "important");
-        heading.style.setProperty("overflow-wrap", "normal", "important");
-        heading.style.setProperty("max-width", headingMaxWidth, "important");
-        main.querySelectorAll('header [data-framer-name="Bottom section"] [data-framer-name="Text Wrapper"]').forEach((wrapper) => {
-          wrapper.style.setProperty("overflow", "visible", "important");
-        });
+        if (window.matchMedia("(max-width: 809px)").matches) {
+          const headingFontSize = "clamp(2.5rem, 10vw, 4rem)";
+          heading.style.setProperty("font-size", headingFontSize, "important");
+          heading.querySelectorAll("span").forEach((span) => {
+            span.style.setProperty("font-size", headingFontSize, "important");
+          });
+        }
       });
       main.querySelectorAll("h5").forEach((heading) => {
         if (/^and$|^,$/.test(heading.textContent.trim()) || !heading.textContent.trim()) hide(heading);
@@ -459,6 +450,7 @@
     });
     document.querySelectorAll('footer, [data-framer-name*="Footer"]').forEach((footer) => {
       footer.querySelectorAll("a").forEach((link) => {
+        if (/^Website by Sanna Granqvist$/i.test(link.textContent.trim())) hide(link);
         if (/instagram|linkedin|facebook|twitter|x \(twitter\)/i.test(link.textContent.trim())) hide(link.closest('[data-framer-name]') || link);
         if (/^contact$/i.test(link.textContent.trim())) {
           link.href = "mailto:Cabrowning@gmail.com";
@@ -529,12 +521,22 @@
   }
 
   let scheduled = false;
+  let transforming = false;
+  const runTransform = () => {
+    if (transforming) return;
+    transforming = true;
+    try {
+      transform();
+    } finally {
+      transforming = false;
+    }
+  };
   const schedule = () => {
     if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      transform();
+      runTransform();
     });
   };
 
@@ -554,7 +556,7 @@
     window.location.assign(route.href);
   }, true);
 
-  schedule();
+  runTransform();
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
