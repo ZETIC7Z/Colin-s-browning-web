@@ -3,7 +3,7 @@
   const authorUrl = "https://www.amazon.com/stores/Mr.-Colin-Arrott-Browning/author/B0GN9RKQD7?ref=ap_rdr&shoppingPortalEnabled=true";
   const coverUrl = "/colin-book-cover.jpg";
   const authorPortraitUrl = "/colin-author-portrait.jpg";
-  const bookPageUrl = "/books/deep-focus";
+  const bookPageUrl = "/books/a-leopard-on-my-roof";
   const memoir = "A Leopard on My Roof";
   const bookTitle = "A Leopard on My Roof: My World War II Childhood";
   const description = "In 1936, one-year-old Colin Browning is swept into the vibrant world of British-ruled Burma. As his American mother battles rigid colonial rules and daily fears of vermin and malaria, Colin embraces Rangoon, learning Hindustani, cherishing Sissy, his beloved ayah, and calling the exotic city home. War shatters that childhood when the Japanese invasion forces a frantic escape to India. While Colin endures exile and hostile Uncle Harold, his father survives a brutal 300-mile jungle trek, suffering malaria, dehydration, and blistered feet. Six months later, Colin barely recognizes the frail man who has returned home. Reunited, the family drifts across wartime India and Pakistan as Colin attends five schools in three years, shaped by upheaval and uncertainty. In 1944, mother and son brave submarine-filled seas for their final journey to America. By age nine, Colin has circled the globe—his extraordinary childhood forged by wonder, war, resilience, and survival.";
@@ -148,11 +148,10 @@
     if (!main) return;
 
     const path = window.location.pathname;
-    if (path === "/books/deep-focus" && window.location.search === "?routeFix=1") {
-      window.history.replaceState(null, "", path);
-    }
     const isBookDetail = /\/books\/[^/]+(?:\.html)?$/.test(path);
-    const canonicalPath = path.replace(/^\/site(?=\/)/, "").replace(/\.html$/, "").replace(/\/index$/, "") || "/";
+    const canonicalPath = isBookDetail
+      ? bookPageUrl
+      : path.replace(/^\/site(?=\/)/, "").replace(/\.html$/, "").replace(/\/index$/, "") || "/";
     document.title = isBookDetail
       ? `${memoir} — Colin Arrott Browning`
       : document.title.replace(/Alex Fenwick|Fenwick/g, "Colin Arrott Browning");
@@ -231,14 +230,18 @@
 
         heading.style.setProperty("color", "#fff", "important");
         heading.setAttribute("aria-label", "Colin Arrott Browning");
-        const headingFontSize = "clamp(2.75rem, 16vw, 12rem)";
+        const isMobile = window.matchMedia("(max-width: 809px)").matches;
+        const headingFontSize = isMobile
+          ? "clamp(2.5rem, 11vw, 5rem)"
+          : "clamp(2.75rem, 16vw, 12rem)";
+        const headingMaxWidth = isMobile ? "calc(100% - 5.5rem)" : "100%";
         heading.style.setProperty("font-size", headingFontSize, "important");
         heading.querySelectorAll("span").forEach((span) => {
           span.style.setProperty("font-size", headingFontSize, "important");
         });
         heading.style.setProperty("word-break", "normal", "important");
         heading.style.setProperty("overflow-wrap", "normal", "important");
-        heading.style.setProperty("max-width", "100%", "important");
+        heading.style.setProperty("max-width", headingMaxWidth, "important");
         main.querySelectorAll('header [data-framer-name="Bottom section"] [data-framer-name="Text Wrapper"]').forEach((wrapper) => {
           wrapper.style.setProperty("overflow", "visible", "important");
         });
@@ -441,9 +444,10 @@
       });
     }
 
+    main.querySelectorAll('[data-framer-name^="Testimonials"], [data-framer-name^="Reader reviews"]').forEach(hide);
     main.querySelectorAll("section").forEach((section) => {
       const heading = section.querySelector("h1,h2,h3")?.textContent.trim() || "";
-      if (!isBookDetail && /Reader reviews|Testimonials|Awards|Upcoming events/i.test(heading)) hide(section);
+      if (/Reader reviews|Testimonials|Awards|Upcoming events/i.test(heading)) hide(section);
     });
     main.querySelectorAll("button").forEach((button) => {
       if (/Load More/i.test(button.textContent)) hide(button);
@@ -521,6 +525,7 @@
       });
     });
     document.title = replaceLegacyCopy(document.title);
+    main.dataset.authorRebrandReady = "true";
   }
 
   let scheduled = false;
@@ -546,7 +551,6 @@
 
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (isBookDetail) route.searchParams.set("routeFix", "1");
     window.location.assign(route.href);
   }, true);
 

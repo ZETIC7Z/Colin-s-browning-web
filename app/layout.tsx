@@ -1,6 +1,10 @@
 import { Analytics } from '@vercel/analytics/next'
+import { Geist, Newsreader } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
+const newsreader = Newsreader({ subsets: ['latin'], variable: '--font-newsreader', weight: ['400', '500', '600'] })
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://colinabrowning.vercel.app'),
@@ -24,17 +28,14 @@ export const metadata: Metadata = {
     images: ['/colin-author-portrait.jpg'],
   },
   icons: {
-    icon: [{ url: '/site/assets/images/colin-ch-logo.png', type: 'image/png' }],
-    apple: '/site/assets/images/colin-ch-logo.png',
+    icon: '/icon.svg',
+    apple: '/apple-icon.png',
   },
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#f5f4f0',
 }
 
 export default function RootLayout({
@@ -44,7 +45,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="bg-background">
-      <body className="antialiased">
+      <body className={`${geist.variable} ${newsreader.variable} font-sans antialiased`}>
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
