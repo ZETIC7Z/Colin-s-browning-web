@@ -123,7 +123,7 @@
       const status = document.createElement("p");
       status.setAttribute("role", "status");
       status.setAttribute("aria-live", "polite");
-      status.style.cssText = "margin-top:0.75rem;line-height:1.5";
+      status.style.cssText = "margin-top:0.75rem;line-height:1.5;color:#f8f7f7";
       form.insertAdjacentElement("afterend", status);
 
       form.addEventListener("submit", (event) => {
@@ -137,7 +137,7 @@
         const mailLink = document.createElement("a");
         mailLink.href = `mailto:Cabrowning@gmail.com?subject=${subject}&body=${body}`;
         mailLink.textContent = "Open email to subscribe";
-        mailLink.style.cssText = "color:inherit;text-underline-offset:0.2em";
+        mailLink.style.cssText = "color:#f8f7f7;text-underline-offset:0.2em";
         status.append(mailLink);
       });
     });
