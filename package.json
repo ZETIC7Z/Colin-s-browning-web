@@ -5,7 +5,9 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
+    "predev": "node scripts/prepare-cloned-site.mjs",
     "build": "next build",
+    "prebuild": "node scripts/prepare-cloned-site.mjs",
     "start": "next start",
     "verify:ssr": "node scripts/verify-ssr.mjs"
   },
