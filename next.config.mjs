@@ -9,6 +9,12 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        { source: "/", destination: "/site/index.html" },
+        { source: "/about", destination: "/site/about.html" },
+        { source: "/books", destination: "/site/books.html" },
+        { source: "/events", destination: "/site/events.html" },
+        { source: "/contact", destination: "/site/contact.html" },
+        { source: "/assets/:path*", destination: "/site/assets/:path*" },
         { source: "/site", destination: "/site/index.html" },
         { source: "/site/:page(about|books|events|contact)", destination: "/site/:page.html" },
         { source: "/site/books/:slug", destination: "/site/books/:slug.html" },

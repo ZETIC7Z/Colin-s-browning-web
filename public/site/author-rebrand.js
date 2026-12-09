@@ -1,7 +1,8 @@
 (() => {
   const bookUrl = "https://www.amazon.com/Leopard-My-Roof-World-Childhood-ebook/dp/B0GMXGR6PL?ref_=ast_author_mpb";
   const authorUrl = "https://www.amazon.com/stores/Mr.-Colin-Arrott-Browning/author/B0GN9RKQD7?ref=ap_rdr&shoppingPortalEnabled=true";
-  const coverUrl = "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1796804695698-YzokTyXyw2UTMDPpFRiUInz21bE8yY.jpg";
+  const coverUrl = "/colin-book-cover.jpg";
+  const bookPageUrl = "/books/a-leopard-on-my-roof";
   const memoir = "A Leopard on My Roof";
   const description = "A memoir of a World War II childhood in Southeast Asia, shaped by memory, family, and the extraordinary wildlife of Burma.";
 
@@ -25,11 +26,60 @@
     element.dataset.authorRebrand = value;
   }
 
+  function replaceLegacyCopy(value) {
+    return value
+      .replace(/hello@fenwick\.com/gi, "Cabrowning@gmail.com")
+      .replace(/Alex Fenwick/gi, "Colin Arrott Browning")
+      .replace(/\bAlex\b/g, "Colin")
+      .replace(/\bFenwick\b/g, "Browning")
+      .replace(/Deep Focus/gi, memoir)
+      .replace(/Better Systems/gi, memoir)
+      .replace(/The Clarity Habit/gi, memoir);
+  }
+
+  function replaceAnimatedHeroName(heading) {
+    const combinedText = heading.textContent.replace(/\s/g, "");
+    if (!/AlexFenwick/i.test(combinedText)) return;
+
+    const groups = [[]];
+    const collectTextNodes = (element) => {
+      for (const child of element.childNodes) {
+        if (child.nodeType === Node.ELEMENT_NODE && child.nodeName === "BR") {
+          groups.push([]);
+        } else if (child.nodeType === Node.TEXT_NODE) {
+          groups[groups.length - 1].push(child);
+        } else if (child.nodeType === Node.ELEMENT_NODE) {
+          collectTextNodes(child);
+        }
+      }
+    };
+    collectTextNodes(heading);
+
+    const distributeText = (textNodes, value) => {
+      const characters = Array.from(value);
+      textNodes.forEach((textNode, nodeIndex) => {
+        const start = Math.floor((nodeIndex * characters.length) / textNodes.length);
+        const end = Math.floor(((nodeIndex + 1) * characters.length) / textNodes.length);
+        textNode.nodeValue = characters.slice(start, end).join("");
+      });
+    };
+
+    if (groups.length > 1) {
+      distributeText(groups[0], "Colin Arrott");
+      distributeText(groups[1], "Browning");
+      return;
+    }
+
+    distributeText(groups.flat(), "Colin Arrott Browning");
+  }
+
   function setImage(image, src, alt) {
-    if (!image || image.dataset.authorRebrand === src) return;
-    image.src = src;
-    image.removeAttribute("srcset");
-    image.alt = alt;
+    if (!image) return;
+    if (image.getAttribute("src") !== src || image.hasAttribute("srcset")) {
+      image.src = src;
+      image.removeAttribute("srcset");
+    }
+    if (image.alt !== alt) image.alt = alt;
     image.dataset.authorRebrand = src;
   }
 
@@ -39,7 +89,7 @@
 
     const path = window.location.pathname;
     const isBookDetail = /\/books\/[^/]+(?:\.html)?$/.test(path);
-    const canonicalPath = /\/index\.html$/.test(path) ? "/" : path;
+    const canonicalPath = path.replace(/^\/site(?=\/)/, "").replace(/\.html$/, "").replace(/\/index$/, "") || "/";
     document.title = isBookDetail
       ? `${memoir} — Colin Arrott Browning`
       : document.title.replace(/Alex Fenwick|Fenwick/g, "Colin Arrott Browning");
@@ -55,7 +105,16 @@
     document.querySelectorAll('[data-framer-name^="Logo Card"] [data-framer-name^="Logo "]').forEach((logo) => {
       const number = Number(logo.dataset.framerName.match(/Logo (\d+)/)?.[1]);
       const retailer = retailerLogos[number];
-      if (!retailer || logo.dataset.authorRetailer === retailer[0]) return;
+      if (!retailer) return;
+      const logoWidth = window.matchMedia("(max-width: 809px)").matches ? 168 : 208;
+      const logoHeight = window.matchMedia("(max-width: 809px)").matches ? 88 : 104;
+      const card = logo.closest('[data-framer-name^="Logo Card"]');
+      card?.style.setProperty("width", `${logoWidth}px`, "important");
+      card?.style.setProperty("height", `${logoHeight}px`, "important");
+      card?.style.setProperty("flex", `0 0 ${logoWidth}px`, "important");
+      logo.style.setProperty("width", `${logoWidth}px`, "important");
+      logo.style.setProperty("height", `${logoHeight}px`, "important");
+      if (logo.dataset.authorRetailer === retailer[0]) return;
       const image = document.createElement("img");
       image.src = retailer[1];
       image.alt = retailer[0];
@@ -63,9 +122,18 @@
       image.decoding = "async";
       image.style.cssText = "display:block;width:100%;height:100%;object-fit:contain";
       logo.replaceChildren(image);
+      logo.style.setProperty("display", "flex", "important");
+      logo.style.setProperty("align-items", "center", "important");
+      logo.style.setProperty("justify-content", "center", "important");
       logo.setAttribute("aria-label", retailer[0]);
       logo.dataset.authorRetailer = retailer[0];
     });
+    main.querySelectorAll('[data-framer-name="Highlight Image"] svg image').forEach((image) => {
+      image.setAttribute("href", coverUrl);
+      image.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", coverUrl);
+      image.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    });
+
     const descriptionMeta = document.querySelector('meta[name="description"]');
     if (descriptionMeta) descriptionMeta.content = pageDescription;
     document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]').forEach((meta) => {
@@ -89,30 +157,46 @@
       meta.content = isBookDetail ? coverUrl : "https://colinabrowning.vercel.app/colin-author-portrait.jpg";
     });
 
-    if (/index\.html$/.test(path)) {
+    if (path === "/" || path === "/site" || /(?:^|\/)index\.html$/.test(path)) {
       document.title = "Colin Arrott Browning | A Leopard on My Roof";
       main.querySelectorAll("h1").forEach((heading) => {
-        if (heading.textContent.replace(/\s/g, "").includes("AlexFenwick")) {
-          replaceWholeText(heading, "Colin Arrott Browning");
-          heading.style.setProperty("color", "#fff", "important");
-          heading.style.setProperty("font-size", "clamp(3rem, 13.5vw, 12rem)", "important");
-          heading.style.setProperty("line-height", "0.95", "important");
-          heading.style.setProperty("letter-spacing", "-0.05em", "important");
-          heading.style.setProperty("word-break", "normal", "important");
-          heading.style.setProperty("overflow-wrap", "normal", "important");
-          heading.style.setProperty("max-width", "100%", "important");
-          heading.closest('[data-framer-name="Bottom section"]')?.querySelectorAll('[data-framer-name="Text Wrapper"]').forEach((wrapper) => {
-            wrapper.style.setProperty("overflow", "visible", "important");
-          });
-        }
+        const headingText = heading.textContent.replace(/\s/g, "");
+        if (/AlexFenwick/i.test(headingText)) replaceAnimatedHeroName(heading);
+        if (!/^(AlexFenwick|ColinArrottBrowning|ColinBrowning)$/i.test(headingText)) return;
+
+        heading.style.setProperty("color", "#fff", "important");
+        heading.setAttribute("aria-label", "Colin Arrott Browning");
+        const headingFontSize = "clamp(2.75rem, 16vw, 12rem)";
+        heading.style.setProperty("font-size", headingFontSize, "important");
+        heading.querySelectorAll("span").forEach((span) => {
+          span.style.setProperty("font-size", headingFontSize, "important");
+        });
+        heading.style.setProperty("word-break", "normal", "important");
+        heading.style.setProperty("overflow-wrap", "normal", "important");
+        heading.style.setProperty("max-width", "100%", "important");
+        main.querySelectorAll('header [data-framer-name="Bottom section"] [data-framer-name="Text Wrapper"]').forEach((wrapper) => {
+          wrapper.style.setProperty("overflow", "visible", "important");
+        });
       });
       main.querySelectorAll("h5").forEach((heading) => {
         if (/^and$|^,$/.test(heading.textContent.trim()) || !heading.textContent.trim()) hide(heading);
       });
-      const heroBookLinks = [...main.querySelectorAll('[data-framer-name="Bottom section"] a[href*="/books/"]')];
+      if (window.matchMedia("(max-width: 809px)").matches) {
+        main.querySelector('header [data-framer-name="Arrow Wrapper"]')?.style.setProperty("margin-top", "16px", "important");
+      }
+      const heroBookLinks = [...main.querySelectorAll("h5 a[href*='/books/']")];
       heroBookLinks.forEach((link, index) => {
-        if (index === 0) replaceWholeText(link, memoir);
-        else hide(link.closest("h5") || link);
+        if (index === 0) {
+          link.href = bookPageUrl;
+          link.removeAttribute("target");
+          link.removeAttribute("rel");
+          setText(link, memoir);
+        } else {
+          hide(link.closest("h5") || link);
+        }
+      });
+      main.querySelectorAll("h5").forEach((heading) => {
+        if (/^and$|^,$/.test(heading.textContent.trim())) hide(heading);
       });
       const homeBookItems = [...main.querySelectorAll('[data-framer-name="Book List"] a[data-framer-name="Logo Item"]')];
       homeBookItems.forEach((card, index) => {
@@ -120,10 +204,10 @@
           hide(card);
           return;
         }
-        card.href = bookUrl;
-        card.target = "_blank";
-        card.rel = "noopener noreferrer";
-        card.setAttribute("aria-label", `${memoir} — available on Amazon`);
+        card.href = bookPageUrl;
+        card.removeAttribute("target");
+        card.removeAttribute("rel");
+        card.setAttribute("aria-label", `${memoir} — view book details`);
         card.querySelectorAll("p").forEach((paragraph) => {
           const text = paragraph.textContent.trim();
           if (/Deep Focus|Better Systems|The Clarity Habit/i.test(text)) setText(paragraph, memoir);
@@ -151,11 +235,6 @@
         setText(paragraph, "After retiring as an international banker, Colin spent more than twenty years writing A Leopard on My Roof, his memoir of a World War II childhood in Burma.");
       }
     });
-    main.querySelectorAll("p,h1,h2,h3,h4,h5").forEach((element) => {
-      if (/Alex Fenwick/.test(element.textContent)) {
-        replaceWholeText(element, element.textContent.replace(/Alex Fenwick/g, "Colin Arrott Browning"));
-      }
-    });
     document.querySelectorAll("#main form").forEach(hide);
     const authorImages = [...main.querySelectorAll('img[alt*="Author Colin Arrott Browning"], img[alt*="Author Alex Fenwick"]')];
     setImage(authorImages[0], "/colin-author-portrait.jpg", "Colin Arrott Browning, author of A Leopard on My Roof");
@@ -174,10 +253,10 @@
       const name = card.querySelector('[data-framer-name="Name"] p');
       const subtitle = card.querySelector('[data-framer-name="Details"] [data-framer-name="Text"] p');
       const badge = card.querySelector('[data-framer-name="Card Cover"] [data-framer-name="Text"] p');
-      card.href = bookUrl;
-      card.target = "_blank";
-      card.rel = "noopener noreferrer";
-      card.setAttribute("aria-label", `${memoir} — read more and find it on Amazon`);
+      card.href = bookPageUrl;
+      card.removeAttribute("target");
+      card.removeAttribute("rel");
+      card.setAttribute("aria-label", `${memoir} — view book details`);
       setText(name, memoir);
       setText(subtitle, "My World War II Childhood");
       setText(badge, "Memoir");
@@ -186,10 +265,6 @@
       if (cover) cover.style.setProperty("object-fit", "contain", "important");
     });
 
-    if (/\/events\/[^/]+(?:\.html)?$/.test(path)) {
-      window.location.replace("/site/events");
-      return;
-    }
     if (isBookDetail) {
       main.querySelectorAll("h1").forEach((heading) => setText(heading, memoir));
       setImage(main.querySelector("img"), coverUrl, "Cover of A Leopard on My Roof: My World War II Childhood by Colin A. Browning");
@@ -333,6 +408,10 @@
       if (/Load More/i.test(button.textContent)) hide(button);
     });
     document.querySelectorAll("#__framer-badge-container").forEach(hide);
+    document.querySelectorAll('a[href^="mailto:hello@fenwick.com" i]').forEach((link) => {
+      link.href = "mailto:Cabrowning@gmail.com";
+      if (/hello@fenwick\.com/i.test(link.textContent)) setText(link, "Cabrowning@gmail.com");
+    });
     document.querySelectorAll('footer, [data-framer-name*="Footer"]').forEach((footer) => {
       footer.querySelectorAll("a").forEach((link) => {
         if (/instagram|linkedin|facebook|twitter|x \(twitter\)/i.test(link.textContent.trim())) hide(link.closest('[data-framer-name]') || link);
@@ -360,6 +439,22 @@
         link.parentElement.textContent = "Colin’s memoir grew from more than twenty years of research and writing about his World War II childhood in Burma.";
       }
     });
+
+    const textWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let textNode;
+    while ((textNode = textWalker.nextNode())) {
+      if (textNode.parentElement?.closest("script,style,noscript")) continue;
+      const cleanedText = replaceLegacyCopy(textNode.nodeValue || "");
+      if (cleanedText !== textNode.nodeValue) textNode.nodeValue = cleanedText;
+    }
+
+    document.querySelectorAll("[alt], [aria-label], [title]").forEach((element) => {
+      ["alt", "aria-label", "title"].forEach((attribute) => {
+        const value = element.getAttribute(attribute);
+        if (value) element.setAttribute(attribute, replaceLegacyCopy(value));
+      });
+    });
+    document.title = replaceLegacyCopy(document.title);
   }
 
   let scheduled = false;
@@ -372,8 +467,18 @@
     });
   };
 
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const bookLink = event.target.closest(`#main a[href="${bookPageUrl}"]`);
+    if (!bookLink) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.location.assign(bookLink.href);
+  }, true);
+
   schedule();
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
+  window.addEventListener("resize", schedule, { passive: true });
 })();
