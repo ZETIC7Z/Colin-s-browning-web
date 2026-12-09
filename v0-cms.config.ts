@@ -9,6 +9,7 @@ export default defineConfig({
       schema: z.object({
         name: fields.text(),
         bio: fields.markdown(),
+        about: fields.markdown(),
         portrait: fields.image(),
         wildlifePortrait: fields.image().optional(),
         email: fields.email(),
