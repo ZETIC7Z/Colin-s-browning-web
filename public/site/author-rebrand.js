@@ -31,6 +31,7 @@
   function replaceLegacyCopy(value) {
     return value
       .replace(/hello@fenwick\.com/gi, "Cabrowning@gmail.com")
+      .replace(/Website by Sanna Granqvist/gi, "Official author website")
       .replace(/Alex Fenwick/gi, "Colin Arrott Browning")
       .replace(/\bAlex\b/g, "Colin")
       .replace(/\bFenwick\b/g, "Browning")
@@ -324,7 +325,17 @@
     if (isBookDetail) {
       document.title = `${bookTitle} — Colin Arrott Browning`;
       main.querySelectorAll("h1").forEach((heading) => setText(heading, bookTitle));
-      setImage(main.querySelector("img"), coverUrl, "Cover of A Leopard on My Roof: My World War II Childhood by Colin A. Browning");
+      const bookCoverAlt = "Cover of A Leopard on My Roof: My World War II Childhood by Colin A. Browning";
+      setImage(main.querySelector("img"), coverUrl, bookCoverAlt);
+      const svgBookCover = main.querySelector('[data-framer-name="Highlight Image"] svg image');
+      if (svgBookCover) {
+        svgBookCover.setAttribute("href", coverUrl);
+        svgBookCover.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", coverUrl);
+        svgBookCover.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        const coverSvg = svgBookCover.closest("svg");
+        coverSvg?.setAttribute("role", "img");
+        coverSvg?.setAttribute("aria-label", bookCoverAlt);
+      }
       main.querySelectorAll("h6").forEach((heading) => {
         if (/PRESS|PUBLISHER/i.test(heading.textContent)) hide(heading.closest("div"));
       });
@@ -556,9 +567,20 @@
     window.location.assign(route.href);
   }, true);
 
-  runTransform();
-  const observer = new MutationObserver(schedule);
-  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-  window.addEventListener("popstate", schedule);
-  window.addEventListener("resize", schedule, { passive: true });
+  const initializeAfterHydration = () => {
+    window.setTimeout(() => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          runTransform();
+          const observer = new MutationObserver(schedule);
+          observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+          window.addEventListener("popstate", schedule);
+          window.addEventListener("resize", schedule, { passive: true });
+        });
+      });
+    }, 150);
+  };
+
+  if (document.readyState === "complete") initializeAfterHydration();
+  else window.addEventListener("load", initializeAfterHydration, { once: true });
 })();
