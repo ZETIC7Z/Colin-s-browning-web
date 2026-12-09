@@ -1,10 +1,7 @@
 (() => {
   const bookUrl = "https://www.amazon.com/Leopard-My-Roof-World-Childhood-ebook/dp/B0GMXGR6PL?ref_=ast_author_mpb";
   const authorUrl = "https://www.amazon.com/stores/Mr.-Colin-Arrott-Browning/author/B0GN9RKQD7?ref=ap_rdr&shoppingPortalEnabled=true";
-  const openLibraryUrl = "https://openlibrary.org/works/OL247916W/The_Convict_Ship?edition=key%3A/books/OL50924618M";
   const coverUrl = "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1796804695698-YzokTyXyw2UTMDPpFRiUInz21bE8yY.jpg";
-  const portraitUrl = "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1796801964560-9lgN7hgFzyloY8Iz4DtOSHkHZByPyR.jpg";
-  const wildlifeUrl = "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1796802013754-1oURuFdHzKzzqMGNoGFs4Lcp1jioxx.jpg";
   const memoir = "A Leopard on My Roof";
   const description = "A memoir of a World War II childhood in Southeast Asia, shaped by memory, family, and the extraordinary wildlife of Burma.";
 
@@ -40,12 +37,35 @@
     const main = document.querySelector("#main");
     if (!main) return;
 
-    document.title = /\/books\/[^/]+(?:\.html)?$/.test(window.location.pathname)
+    const path = window.location.pathname;
+    const isBookDetail = /\/books\/[^/]+(?:\.html)?$/.test(path);
+    const canonicalPath = /\/index\.html$/.test(path) ? "/" : path;
+    document.title = isBookDetail
       ? `${memoir} — Colin Arrott Browning`
       : document.title.replace(/Alex Fenwick|Fenwick/g, "Colin Arrott Browning");
     const pageDescription = /\/books\/[^/]+(?:\.html)?$/.test(window.location.pathname)
       ? `${memoir}: ${description}`
       : "Colin Arrott Browning is the author of A Leopard on My Roof, a memoir of his World War II childhood in Burma.";
+    const retailerLogos = {
+      1: ["Google Play Books", "/site/assets/images/retailer-google-play.png"],
+      2: ["Amazon Kindle", "/site/assets/images/retailer-amazon.png"],
+      3: ["Barnes & Noble", "/site/assets/images/retailer-barnes-noble.png"],
+      4: ["Goodreads", "/site/assets/images/retailer-goodreads.png"],
+    };
+    document.querySelectorAll('[data-framer-name^="Logo Card"] [data-framer-name^="Logo "]').forEach((logo) => {
+      const number = Number(logo.dataset.framerName.match(/Logo (\d+)/)?.[1]);
+      const retailer = retailerLogos[number];
+      if (!retailer || logo.dataset.authorRetailer === retailer[0]) return;
+      const image = document.createElement("img");
+      image.src = retailer[1];
+      image.alt = retailer[0];
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.style.cssText = "display:block;width:100%;height:100%;object-fit:contain";
+      logo.replaceChildren(image);
+      logo.setAttribute("aria-label", retailer[0]);
+      logo.dataset.authorRetailer = retailer[0];
+    });
     const descriptionMeta = document.querySelector('meta[name="description"]');
     if (descriptionMeta) descriptionMeta.content = pageDescription;
     document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]').forEach((meta) => {
@@ -54,14 +74,36 @@
     document.querySelectorAll('meta[property="og:description"], meta[name="twitter:description"]').forEach((meta) => {
       meta.content = pageDescription;
     });
+    const canonicalUrl = `https://colinabrowning.vercel.app${canonicalPath}`;
     const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) canonical.href = window.location.pathname;
+    if (canonical) canonical.href = canonicalUrl;
+    const socialUrl = document.querySelector('meta[property="og:url"]');
+    if (socialUrl) socialUrl.content = canonicalUrl;
+    document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]').forEach((meta) => {
+      meta.content = document.title;
+    });
+    document.querySelectorAll('meta[property="og:description"], meta[name="twitter:description"]').forEach((meta) => {
+      meta.content = pageDescription;
+    });
+    document.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach((meta) => {
+      meta.content = isBookDetail ? coverUrl : "https://colinabrowning.vercel.app/colin-author-portrait.jpg";
+    });
 
-    if (/\/index\.html$/.test(window.location.pathname)) {
+    if (/index\.html$/.test(path)) {
+      document.title = "Colin Arrott Browning | A Leopard on My Roof";
       main.querySelectorAll("h1").forEach((heading) => {
         if (heading.textContent.replace(/\s/g, "").includes("AlexFenwick")) {
           replaceWholeText(heading, "Colin Arrott Browning");
-          heading.style.color = "#fff";
+          heading.style.setProperty("color", "#fff", "important");
+          heading.style.setProperty("font-size", "clamp(3rem, 13.5vw, 12rem)", "important");
+          heading.style.setProperty("line-height", "0.95", "important");
+          heading.style.setProperty("letter-spacing", "-0.05em", "important");
+          heading.style.setProperty("word-break", "normal", "important");
+          heading.style.setProperty("overflow-wrap", "normal", "important");
+          heading.style.setProperty("max-width", "100%", "important");
+          heading.closest('[data-framer-name="Bottom section"]')?.querySelectorAll('[data-framer-name="Text Wrapper"]').forEach((wrapper) => {
+            wrapper.style.setProperty("overflow", "visible", "important");
+          });
         }
       });
       main.querySelectorAll("h5").forEach((heading) => {
@@ -74,23 +116,19 @@
       });
       const homeBookItems = [...main.querySelectorAll('[data-framer-name="Book List"] a[data-framer-name="Logo Item"]')];
       homeBookItems.forEach((card, index) => {
-        if (index > 1) {
+        if (index > 0) {
           hide(card);
           return;
         }
-        if (index === 1) {
-          card.href = openLibraryUrl;
-          card.target = "_blank";
-          card.rel = "noopener noreferrer";
-          card.setAttribute("aria-label", "The Convict Ship — view its Open Library listing");
-        }
+        card.href = bookUrl;
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+        card.setAttribute("aria-label", `${memoir} — available on Amazon`);
         card.querySelectorAll("p").forEach((paragraph) => {
           const text = paragraph.textContent.trim();
-          if (index === 0 && /Deep Focus/i.test(text)) setText(paragraph, memoir);
-          if (index === 0 && /Pre-order now/i.test(text)) setText(paragraph, "Memoir");
-          if (index === 0 && /^2026$/.test(text)) hide(paragraph);
-          if (index === 1 && /Better Systems/i.test(text)) setText(paragraph, "The Convict Ship");
-          if (index === 1 && /^\d{4}$/.test(text)) setText(paragraph, "Open Library");
+          if (/Deep Focus|Better Systems|The Clarity Habit/i.test(text)) setText(paragraph, memoir);
+          if (/Pre-order now|Open Library/i.test(text)) setText(paragraph, "Available on Amazon");
+          if (/^2026$/.test(text)) hide(paragraph);
         });
       });
       main.querySelectorAll("p").forEach((paragraph) => {
@@ -120,44 +158,38 @@
     });
     document.querySelectorAll("#main form").forEach(hide);
     const authorImages = [...main.querySelectorAll('img[alt*="Author Colin Arrott Browning"], img[alt*="Author Alex Fenwick"]')];
-    setImage(authorImages[0], portraitUrl, "Colin Arrott Browning, author of A Leopard on My Roof");
-    setImage(authorImages[1], wildlifeUrl, "Colin Arrott Browning beside an elephant during his wildlife travels");
+    setImage(authorImages[0], "/colin-author-portrait.jpg", "Colin Arrott Browning, author of A Leopard on My Roof");
+    setImage(authorImages[1], "/colin-author-wildlife.jpg", "Colin Arrott Browning beside an elephant during his wildlife travels");
+    authorImages.forEach((image) => {
+      image.style.setProperty("object-fit", "contain", "important");
+      image.style.setProperty("object-position", "center", "important");
+    });
 
     const bookCards = [...main.querySelectorAll('a[data-framer-name="Book Item"]')];
     bookCards.forEach((card, index) => {
-      if (index > 1) {
+      if (index > 0) {
         hide(card);
         return;
       }
       const name = card.querySelector('[data-framer-name="Name"] p');
       const subtitle = card.querySelector('[data-framer-name="Details"] [data-framer-name="Text"] p');
       const badge = card.querySelector('[data-framer-name="Card Cover"] [data-framer-name="Text"] p');
-      if (index === 1) {
-        card.hidden = false;
-        card.style.removeProperty("display");
-        card.href = openLibraryUrl;
-        card.target = "_blank";
-        card.rel = "noopener noreferrer";
-        card.setAttribute("aria-label", "The Convict Ship — view its Open Library listing");
-        setText(name, "The Convict Ship");
-        setText(subtitle, "View on Open Library");
-        setText(badge, "Open Library");
-        hide(card.querySelector('[data-framer-name="Card Cover"] img'));
-        return;
-      }
+      card.href = bookUrl;
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
       card.setAttribute("aria-label", `${memoir} — read more and find it on Amazon`);
       setText(name, memoir);
       setText(subtitle, "My World War II Childhood");
       setText(badge, "Memoir");
-      setImage(card.querySelector('[data-framer-name="Card Cover"] img'), coverUrl, "Cover of A Leopard on My Roof: My World War II Childhood by Colin A. Browning");
+      const cover = card.querySelector('[data-framer-name="Card Cover"] img');
+      setImage(cover, coverUrl, "Cover of A Leopard on My Roof: My World War II Childhood by Colin A. Browning");
+      if (cover) cover.style.setProperty("object-fit", "contain", "important");
     });
 
-    const path = window.location.pathname;
     if (/\/events\/[^/]+(?:\.html)?$/.test(path)) {
       window.location.replace("/site/events");
       return;
     }
-    const isBookDetail = /\/books\/[^/]+(?:\.html)?$/.test(path);
     if (isBookDetail) {
       main.querySelectorAll("h1").forEach((heading) => setText(heading, memoir));
       setImage(main.querySelector("img"), coverUrl, "Cover of A Leopard on My Roof: My World War II Childhood by Colin A. Browning");
@@ -225,9 +257,17 @@
       });
       main.querySelectorAll("p").forEach((paragraph) => {
         if (/Interested in working together|Send me an email/i.test(paragraph.textContent)) {
-          setText(paragraph, "No public email address is listed. Visit Colin’s Amazon author page for verified book and author information.");
+          setText(paragraph, "For enquiries about Colin’s memoir, writing, or speaking, send him an email.");
         }
       });
+      if (!main.querySelector('a[data-author-email="true"]')) {
+        const emailLink = document.createElement("a");
+        emailLink.href = "mailto:Cabrowning@gmail.com";
+        emailLink.dataset.authorEmail = "true";
+        emailLink.textContent = "Cabrowning@gmail.com";
+        emailLink.style.cssText = "display:inline-flex;margin:1rem 0;color:rgb(248,247,247);font-size:16px;text-decoration:underline;text-underline-offset:0.2em";
+        main.querySelector("h1")?.insertAdjacentElement("afterend", emailLink);
+      }
       if (!main.querySelector('a[data-author-profile-link="true"]')) {
         const profileLink = document.createElement("a");
         profileLink.href = authorUrl;
@@ -254,18 +294,21 @@
       });
       main.querySelectorAll("a").forEach((link) => {
         if (/^Contact\s*$/i.test(link.textContent)) {
-          link.href = bookUrl;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          setText(link.querySelector("p") || link, "Read on Amazon");
+          link.href = "mailto:Cabrowning@gmail.com";
+          link.removeAttribute("target");
+          setText(link.querySelector("p") || link, "Email Colin");
         }
       });
       main.querySelectorAll("section").forEach((section) => {
         if (/Awards|Upcoming events|Press kit|Agent contact/i.test(section.querySelector("h1,h2,h3,h4")?.textContent || "")) hide(section);
       });
       const authorImages = [...main.querySelectorAll('img[alt*="Colin Arrott Browning"], img[alt*="Alex Fenwick"]')];
-      setImage(authorImages[0], portraitUrl, "Colin Arrott Browning, author of A Leopard on My Roof");
-      setImage(authorImages[1], wildlifeUrl, "Colin Arrott Browning beside an elephant during his wildlife travels");
+      setImage(authorImages[0], "/colin-author-portrait.jpg", "Colin Arrott Browning, author of A Leopard on My Roof");
+      setImage(authorImages[1], "/colin-author-wildlife.jpg", "Colin Arrott Browning beside an elephant during his wildlife travels");
+      authorImages.forEach((image) => {
+        image.style.setProperty("object-fit", "contain", "important");
+        image.style.setProperty("object-position", "center", "important");
+      });
       authorImages.slice(2).forEach((image) => hide(image.closest('[data-framer-name="Image"]') || image));
       main.querySelectorAll('img[alt="Colin Arrott Browning"]').forEach((image) => {
         if (!image.currentSrc) hide(image.closest('[data-framer-name="Image"]') || image);
@@ -290,6 +333,20 @@
       if (/Load More/i.test(button.textContent)) hide(button);
     });
     document.querySelectorAll("#__framer-badge-container").forEach(hide);
+    document.querySelectorAll('footer, [data-framer-name*="Footer"]').forEach((footer) => {
+      footer.querySelectorAll("a").forEach((link) => {
+        if (/instagram|linkedin|facebook|twitter|x \(twitter\)/i.test(link.textContent.trim())) hide(link.closest('[data-framer-name]') || link);
+        if (/^contact$/i.test(link.textContent.trim())) {
+          link.href = "mailto:Cabrowning@gmail.com";
+          link.removeAttribute("target");
+          link.textContent = "Email Colin";
+        }
+      });
+      footer.querySelectorAll("p, span").forEach((element) => {
+        if (/^2026$|^Social$/i.test(element.textContent.trim())) hide(element);
+        else if (/©\s*2026/.test(element.textContent)) element.textContent = element.textContent.replace(/©\s*2026/, `© ${new Date().getFullYear()}`);
+      });
+    });
     main.querySelectorAll("a").forEach((link) => {
       const href = link.getAttribute("href") || "";
       if (/Get this template|Create a free website|Website by Sanna Granqvist/i.test(`${link.textContent} ${link.title}`)) hide(link);

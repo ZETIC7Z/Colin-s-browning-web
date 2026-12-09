@@ -3,25 +3,29 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
-  generator: 'v0.app',
+  metadataBase: new URL('https://colinabrowning.vercel.app'),
+  title: 'Colin Arrott Browning | Author of A Leopard on My Roof',
+  description:
+    'Meet Colin Arrott Browning, author of A Leopard on My Roof: My World War II Childhood, a memoir of family, memory, and life in Burma.',
+  applicationName: 'Colin Arrott Browning',
+  openGraph: {
+    type: 'website',
+    url: 'https://colinabrowning.vercel.app/',
+    title: 'Colin Arrott Browning | Author of A Leopard on My Roof',
+    description:
+      'Discover A Leopard on My Roof: My World War II Childhood by author Colin Arrott Browning.',
+    images: [{ url: '/colin-author-portrait.jpg', alt: 'Author Colin Arrott Browning' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Colin Arrott Browning | Author of A Leopard on My Roof',
+    description:
+      'Discover A Leopard on My Roof: My World War II Childhood by author Colin Arrott Browning.',
+    images: ['/colin-author-portrait.jpg'],
+  },
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: [{ url: '/site/assets/images/colin-ch-logo.png', type: 'image/png' }],
+    apple: '/site/assets/images/colin-ch-logo.png',
   },
 }
 
